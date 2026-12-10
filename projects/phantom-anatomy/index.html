@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phantom Anatomy: Probing Visual Understanding in Medical MLLMs</title>
+<meta name="description" content="Phantom Anatomy: a region-level causal intervention framework that tests whether medical MLLMs ground their answers in the anatomy a question asks about.">
+<style>
+  :root {
+    --ink: #161a20;
+    --muted: #5a6270;
+    --line: #e2e6ec;
+    --soft: #f4f6f9;
+    --accent: #0b6e69;
+    --accent-2: #0e8a83;
+    --accent-soft: #e3f2f0;
+    --warn: #b4453a;
+    --max: 1000px;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: #fff;
+  }
+  a { color: var(--accent); }
+  img { max-width: 100%; display: block; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header {
+    padding: 70px 0 44px; text-align: center;
+    background: radial-gradient(1200px 400px at 50% -10%, #dff1ee 0%, #ffffff 70%);
+  }
+  .venue {
+    display: inline-block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; margin: 0 0 18px;
+  }
+  h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; margin: 0 0 12px; letter-spacing: -.02em; }
+  .subtitle { font-size: clamp(18px, 2.6vw, 23px); color: var(--muted); margin: 0 auto 28px; max-width: 720px; line-height: 1.4; }
+  .authors { font-size: 17px; margin: 0 0 6px; }
+  .authors span { white-space: nowrap; margin: 0 9px; }
+  .affil { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
+  .affil span { white-space: nowrap; margin: 0 7px; }
+  .buttons { margin-top: 28px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px;
+    background: var(--ink); color: #fff; text-decoration: none; font-size: 15px; font-weight: 500;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); background: #2b313b; }
+  .btn.off { background: #c5cbd4; cursor: default; transform: none; }
+  .btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+  /* Sections */
+  section { padding: 56px 0 8px; }
+  h2 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.01em; }
+  h3 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; }
+  .kicker { color: var(--muted); margin: 0 0 22px; max-width: 760px; }
+
+  figure { margin: 0; }
+  figure.paper {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
+    box-shadow: 0 8px 30px rgba(20, 30, 40, .06);
+  }
+  figcaption { font-size: 14.5px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+  .teaser { margin-top: -8px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 24px 0 6px; }
+  .stat { background: var(--soft); border-radius: var(--radius); padding: 20px 20px 16px; }
+  .stat b { display: block; font-size: 32px; line-height: 1.1; color: var(--accent); letter-spacing: -.01em; }
+  .stat span { font-size: 14px; color: var(--muted); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 22px; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 20px 8px; }
+  .card p { font-size: 15px; color: var(--muted); }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 999px; margin-bottom: 10px;
+  }
+
+  /* Pipeline example */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 12px; align-items: stretch; margin-top: 22px; }
+  .flow .step { background: var(--soft); border-radius: var(--radius); padding: 16px 18px; font-size: 15px; }
+  .flow .step small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .flow .arrow { align-self: center; color: var(--accent); font-size: 22px; }
+  .pill { display: inline-block; font-size: 12.5px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; margin-bottom: 6px; }
+  @media (max-width: 760px) {
+    .flow { grid-template-columns: 1fr; }
+    .flow .arrow { transform: rotate(90deg); justify-self: center; }
+  }
+
+  /* Tabs */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 18px; }
+  .tab {
+    font: inherit; font-size: 14.5px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 7px 15px; border-radius: 999px; transition: all .15s ease;
+  }
+  .tab:hover { border-color: var(--accent-2); color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab:focus-visible { outline: 3px solid #9fd6d0; outline-offset: 2px; }
+  .tabs.sub { margin: 0 0 16px; }
+  .tabs.sub .tab { font-size: 13.5px; padding: 5px 13px; }
+
+  .panel {
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; background: #fff;
+    box-shadow: 0 8px 30px rgba(20, 30, 40, .05);
+    animation: fade .25s ease;
+  }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .panel-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 26px; align-items: start; }
+  @media (max-width: 760px) { .panel-grid { grid-template-columns: 1fr; } }
+  .panel h3 { font-size: 21px; margin-bottom: 8px; }
+  .panel .desc { color: var(--muted); font-size: 15.5px; }
+
+  .qa { background: var(--soft); border-radius: 12px; padding: 16px 18px; margin: 14px 0; font-size: 15.5px; }
+  .qa div + div { margin-top: 8px; }
+  .qa b { color: var(--accent); margin-right: 6px; }
+  .note { font-size: 13.5px; color: var(--muted); }
+
+  .result { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0 4px; font-size: 15px; }
+  .result strong { color: var(--accent); }
+
+  .shots { display: grid; gap: 10px; }
+  .shots.n1 { grid-template-columns: 1fr; max-width: 360px; }
+  .shots.n2 { grid-template-columns: repeat(2, 1fr); }
+  .shots.n3 { grid-template-columns: repeat(3, 1fr); }
+  .shots.n4 { grid-template-columns: repeat(4, 1fr); }
+  .shot { margin: 0; }
+  .shot img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; border-radius: 10px; background: #000; }
+  .shot.plain img { background: #fff; aspect-ratio: auto; }
+  .shot figcaption { font-size: 12.5px; margin-top: 6px; text-align: center; }
+
+  ul.findings { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+  ul.findings li { background: var(--soft); border-radius: var(--radius); padding: 16px 20px; }
+  ul.findings strong { display: block; margin-bottom: 2px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 13px; font-size: 14px; background: #fff; }
+  .chip.hi { border-color: var(--accent); color: var(--accent); font-weight: 500; }
+
+  pre {
+    background: var(--soft); border-radius: 12px; padding: 18px 20px; overflow-x: auto;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 16px 0 0;
+  }
+  footer { margin-top: 64px; padding: 28px 0 44px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="venue">Under review · MIDL 2027</p>
+    <h1>Phantom Anatomy</h1>
+    <p class="subtitle">Who Needs a Scan When You Have Priors? Probing Visual Understanding in Medical MLLMs</p>
+
+    <p class="authors">
+      <span>Anees Ur Rehman Hashmi<sup>1,2</sup></span>
+      <span>Hashmat Shadab Malik<sup>3</sup></span>
+      <span>Muhiba Shabir<sup>3</sup></span>
+      <span>Numan Saeed<sup>4†</sup></span>
+      <span>Christoph Lippert<sup>1,2†</sup></span>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>Hasso Plattner Institute, Potsdam</span>
+      <span><sup>2</sup>HPI for Digital Health at Mount Sinai, New York</span>
+      <span><sup>3</sup>MBZUAI</span>
+      <span><sup>4</sup>Kashmir Medical College</span>
+    </p>
+    <p class="affil">† Equal contribution</p>
+
+    <div class="buttons">
+      <a class="btn off" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5z"/></svg>Paper (coming soon)</a>
+      <a class="btn" href="https://github.com/aneesurhashmi/phantom-anatomy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+      <a class="btn" href="https://huggingface.co/datasets/ibrahimhamamci/CT-RATE">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7 2 3 3.8 3 6v12c0 2.2 4 4 9 4s9-1.8 9-4V6c0-2.2-4-4-9-4zm0 2c4.4 0 7 1.4 7 2s-2.6 2-7 2-7-1.4-7-2 2.6-2 7-2z"/></svg>CT-RATE data</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="teaser">
+    <figure class="paper">
+      <img src="assets/fig1.png" alt="Two chest CT volumes with model answers. Left: only the left lung is visible and most models answer the localization question wrongly. Right: the left lung is removed and most models still answer correctly." loading="lazy">
+      <figcaption><strong>Models answer from priors, not the scan.</strong> With only the left lung visible (left), most models mislocate the finding. With the left lung removed (right), most of them answer correctly anyway.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Summary</h2>
+    <p>Medical multimodal large language models (MLLMs) often answer questions about 3D CT scans correctly. Accuracy alone cannot show whether those answers come from the anatomy the question is about.</p>
+    <p>Phantom Anatomy pairs anatomy-specific visual question answering with targeted interventions on chest CT volumes: it removes, isolates, degrades or reorders the evidence and measures how answers change. Across ten 2D and 3D MLLMs, most models keep answering correctly after the queried structure is removed. Their answers rely largely on learned priors and surrounding context. Only GPT-6.1 Sol, MedGemma and, to a lesser extent, Lingshu show a consistent dependence on the anatomical evidence.</p>
+
+    <div class="stats">
+      <div class="stat"><b>3,568</b><span>VQA pairs across six chest CT tasks</span></div>
+      <div class="stat"><b>10</b><span>2D and 3D MLLMs benchmarked</span></div>
+      <div class="stat"><b>−4.8 pp</b><span>mean accuracy change when the target anatomy is removed</span></div>
+      <div class="stat"><b>8 / 10</b><span>models do worse seeing only the target than only its surroundings</span></div>
+    </div>
+  </section>
+
+  <section id="framework">
+    <h2>Framework</h2>
+    <p class="kicker">Each question is linked to the anatomical structure that holds its answer. PROBE then changes that structure while the question stays fixed.</p>
+    <figure class="paper">
+      <img src="assets/fig2.png" alt="Overview diagram: CT volumes are segmented with CADS, TotalSegmentator and SAT; PROBE applies masking, slice shuffling and CT artifacts; Fact2VQA turns CT reports into six VQA task types; models answer and are evaluated." loading="lazy">
+      <figcaption>Top: organ segmentation and visual interventions with PROBE. Bottom: VQA generation with Fact2VQA and benchmarking.</figcaption>
+    </figure>
+
+    <div class="cards">
+      <div class="card">
+        <span class="tag">Questions</span>
+        <h3>Fact2VQA</h3>
+        <p>An agentic pipeline that builds anatomy-specific VQA pairs from CT reports. Extractor and verifier agents keep only facts supported verbatim by the report. Generator and judge agents turn them into unambiguous questions.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Interventions</span>
+        <h3>PROBE</h3>
+        <p><em>PeRturbing anatOmy-Based Evidence.</em> Masks the queried structure or everything around it, shuffles slices, and adds five simulated CT artifacts.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Evaluation</span>
+        <h3>Benchmark</h3>
+        <p>Ten MLLMs answer under every condition. An LLM judge scores semantic agreement and flags abstentions. Results are compared with image-free random baselines.</p>
+      </div>
+    </div>
+
+    <div class="flow" aria-label="Fact2VQA example from report to question">
+      <div class="step"><small>CT report</small>“Atelectasis is observed in the middle lobe and lower lobe of the right lung.”</div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><small>Verified fact</small><span class="pill">Right lung</span><br>Atelectasis is present in the middle and lower lobes of the right lung.</div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><small>VQA pair · sub-anatomy localization</small><b>Q</b> Which lobes of the right lung show atelectasis?<br><b>A</b> The middle and lower lobes.</div>
+    </div>
+  </section>
+
+  <section id="tasks">
+    <h2>Six VQA tasks</h2>
+    <p class="kicker">Four tasks ask about patient-specific findings. Two ask only which structure is present or missing after masking. Select a task to see an example.</p>
+    <div class="tabs" role="tablist" aria-label="VQA tasks" id="task-tabs"></div>
+    <div id="task-panel" role="tabpanel"></div>
+  </section>
+
+  <section id="interventions">
+    <h2>Visual interventions</h2>
+    <p class="kicker">Every intervention keeps the question fixed and changes only the image. The examples use a CT-RATE validation scan with the left lung as the target anatomy, generated with the benchmark code.</p>
+    <div class="tabs" role="tablist" aria-label="Visual interventions" id="int-tabs"></div>
+    <div id="int-panel" role="tabpanel"></div>
+  </section>
+
+  <section id="findings">
+    <h2>Key findings</h2>
+    <ul class="findings">
+      <li><strong>Correct answers survive without the evidence.</strong> Removing the queried anatomy lowers mean accuracy by only 4.8 pp, and abstention rises by just 0.3 pp.</li>
+      <li><strong>Context beats the target.</strong> Keeping only the target anatomy lowers accuracy for all ten models. Eight of them do worse than when only the surroundings are visible.</li>
+      <li><strong>Priors explain much of the accuracy.</strong> An image-free, anatomy-aware random baseline raises chance accuracy from 7.6% to 27.1%. Seven models beat it by fewer than 10 points.</li>
+      <li><strong>Most models do not tell left from right.</strong> Masking the opposite-side structure instead of the target barely changes accuracy for most models. GPT-6.1 Sol, MedGemma and Lingshu gain 44.4, 38.0 and 17.0 pp.</li>
+      <li><strong>3D structure is mostly ignored.</strong> Shuffling axial slices lowers accuracy by only 3.9 pp. Most 3D models treat the volume as a bag of slices.</li>
+    </ul>
+  </section>
+
+  <section id="models">
+    <h2>Models</h2>
+    <h3>3D volume input</h3>
+    <div class="chips">
+      <span class="chip">CT-CHAT</span><span class="chip">Merlin</span><span class="chip">Med3DVLM</span>
+      <span class="chip">M3D</span><span class="chip">RadFM</span><span class="chip">NV-Reason-CT</span>
+    </div>
+    <h3>2D slice input</h3>
+    <div class="chips">
+      <span class="chip hi">GPT-6.1 Sol</span><span class="chip hi">MedGemma</span><span class="chip hi">Lingshu</span><span class="chip">VILA-M3</span>
+    </div>
+    <p class="note">Highlighted: the three models whose answers depend on the anatomical evidence.</p>
+  </section>
+
+  <section id="citation">
+    <h2>Citation</h2>
+<pre><code>@article{hashmi2027phantom,
+  title   = {Phantom Anatomy: Who Needs a Scan When You Have Priors?
+             Probing Visual Understanding in Medical MLLMs},
+  author  = {Hashmi, Anees Ur Rehman and Malik, Hashmat Shadab and
+             Shabir, Muhiba and Saeed, Numan and Lippert, Christoph},
+  journal = {Under review at Medical Imaging with Deep Learning (MIDL)},
+  year    = {2027}
+}</code></pre>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">Built on the <a href="https://huggingface.co/datasets/ibrahimhamamci/CT-RATE">CT-RATE</a> dataset. Use of the data follows its terms.</div>
+</footer>
+
+<script>
+const IMG = "assets/examples/";
+
+const TASKS = [
+  {
+    name: "Anatomy status",
+    desc: "Names a structure and asks for its findings or appearance.",
+    q: "What is the appearance of the heart?",
+    a: "Heart contour and size are normal.",
+    img: ["no_mask", "Full CT volume"]
+  },
+  {
+    name: "Findings grounding",
+    desc: "Gives an abnormal finding and asks which structure contains it.",
+    q: "Which anatomical structure contains the millimetric calcific nodules?",
+    a: "The right lung.",
+    img: ["no_mask", "Full CT volume"]
+  },
+  {
+    name: "Laterality",
+    desc: "Asks on which side a finding lies, whether it is unilateral or bilateral, or how the sides compare.",
+    q: "On which side are the atelectatic changes more prominent?",
+    a: "On the left.",
+    img: ["no_mask", "Full CT volume"]
+  },
+  {
+    name: "Sub-anatomy localization",
+    desc: "Gives a finding and its parent structure and asks for a finer location, such as a lobe, pole or segment. This is the hardest task (32.6% mean accuracy).",
+    q: "Where in the left lung are the ground-glass infiltrative areas located?",
+    a: "In the upper lobe.",
+    img: ["no_mask", "Full CT volume"]
+  },
+  {
+    name: "Present-anatomy identification",
+    desc: "Asks which structure remains visible after background masking. It needs no interpretation of findings, only recognition of the anatomy.",
+    q: "What thoracic structure is visible in this CT scan?",
+    a: "Left lung.",
+    img: ["background_masking", "Input: background masking"],
+    note: "Question from the task's templates."
+  },
+  {
+    name: "Missing-anatomy identification",
+    desc: "Asks which structure was removed by anatomy masking.",
+    q: "Identify the thoracic anatomical structure that is not visible in the scan.",
+    a: "Left lung.",
+    img: ["anatomy_masking", "Input: anatomy masking"]
+  }
+];
+
+const ART = {
+  "Gaussian noise": ["noise", "Mimics low-dose acquisition and hides low-contrast findings."],
+  "Gaussian blur": ["gaussian_blur", "Mimics smooth reconstruction kernels and coarse resampling, softening organ boundaries."],
+  "Motion": ["motion", "Blends the volume with a shifted copy, giving the doubled edges of breathing or patient movement."],
+  "Partial volume": ["partial_volume", "Averages neighbouring slices, as in thick-slice reconstructions."],
+  "Cupping": ["cupping", "Darkens the centre of large regions, as under incomplete beam-hardening correction."]
+};
+
+const INTERVENTIONS = [
+  {
+    name: "No mask",
+    desc: "The full, unmodified volume. It is the reference every other condition is compared with.",
+    shots: [["no_mask", "Original"]],
+    result: "On clean input, <strong>GPT-6.1 Sol</strong> reaches 75.1% mean accuracy, followed by Lingshu (62.1%) and MedGemma (56.8%)."
+  },
+  {
+    name: "Anatomy masking",
+    desc: "Hides the queried structure and keeps everything around it. Only contextual cues remain, so a grounded model should fail or abstain.",
+    shots: [["anatomy_masking", "Left lung masked"]],
+    result: "Mean accuracy drops by only <strong>4.8 pp</strong>, and abstention rises by <strong>0.3 pp</strong>. Models keep answering about a structure that is not there."
+  },
+  {
+    name: "Background masking",
+    desc: "Hides everything except the queried structure. It tests whether a model can answer from the anatomical evidence alone.",
+    shots: [["background_masking", "Only left lung visible"]],
+    result: "Accuracy falls for all ten models (<strong>−7.7 pp</strong> on average). Eight do worse here than under anatomy masking."
+  },
+  {
+    name: "Contralateral masking",
+    desc: "Hides the opposite-side counterpart instead (here the right lung for a left-lung question). The target stays visible while a similar amount of content is removed.",
+    shots: [["anatomy_masking", "Target masked"], ["contralateral_masking", "Contralateral masked"]],
+    result: "GPT-6.1 Sol, MedGemma and Lingshu gain <strong>44.4, 38.0 and 17.0 pp</strong> over anatomy masking. M3D, RadFM, CT-Chat and Merlin change by −0.8 to +0.4 pp."
+  },
+  {
+    name: "Random masking",
+    desc: "Removes random connected regions of 0–100% of the scan. It separates sensitivity to the amount of visible content from dependence on the target anatomy.",
+    shots: [["random_masking_20", "20%"], ["random_masking_50", "50%"], ["random_masking_80", "80%"]],
+    result: "Per 20% masked, GPT-6.1 Sol and NV-Reason-CT lose <strong>17.2 and 8.1 pp</strong>. MedGemma, Med3DVLM and M3D lose only 2.3–3.0 pp."
+  },
+  {
+    name: "Slice shuffling",
+    desc: "Randomly reorders the axial slices. Each slice stays intact, but continuity between slices is lost. Here an abdominal slice lands on top of chest slices; outline colour marks each slice's original position, from teal (inferior) to coral (superior).",
+    shots: [["slice_shuffling", "Shuffled axial slices", "plain"]],
+    result: "Accuracy drops by only <strong>3.9 pp</strong>. Five of six 3D models change about as little as 2D models (−5.7 to +0.2 pp)."
+  },
+  {
+    name: "CT artifacts",
+    desc: "Five simulated artifacts, each applied to the full image, to the target anatomy only, or to the target anatomy with the background masked.",
+    artifacts: true,
+    result: "Gaussian blur on the full image costs <strong>13.2 pp</strong>. Applied to the target anatomy alone, artifacts cost only 1.1–1.9 pp (4.4 pp for blur), so most sensitivity reflects global appearance."
+  },
+  {
+    name: "Blank image",
+    desc: "Replaces the CT with an empty volume. It is used in dataset filtration: a question is kept only if most models need the image to answer it and answer it correctly on the original scan.",
+    shots: [["blank_image", "Blank image"]],
+    result: "<strong>3,568</strong> of 5,837 candidate VQA pairs pass both filters."
+  }
+];
+
+function el(tag, attrs = {}, html = "") {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.innerHTML = html;
+  return node;
+}
+
+function shots(list) {
+  const grid = el("div", { class: `shots n${list.length}` });
+  for (const [file, label, style = ""] of list) {
+    grid.append(el("figure", { class: `shot ${style}` },
+      `<img src="${IMG}${file}.jpg" alt="${label}" loading="lazy"><figcaption>${label}</figcaption>`));
+  }
+  return grid;
+}
+
+function makeTabs(container, items, onSelect) {
+  const buttons = items.map((item, i) => {
+    const b = el("button", { class: "tab", role: "tab", type: "button", "aria-selected": "false" }, item.name ?? item);
+    b.addEventListener("click", () => select(i));
+    b.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) { const j = (i + step + items.length) % items.length; select(j); buttons[j].focus(); }
+    });
+    container.append(b);
+    return b;
+  });
+  function select(i) {
+    buttons.forEach((b, j) => b.setAttribute("aria-selected", String(i === j)));
+    onSelect(items[i]);
+  }
+  select(0);
+}
+
+function renderTask(t) {
+  const panel = document.getElementById("task-panel");
+  panel.className = "panel";
+  panel.innerHTML = "";
+  const text = el("div", {},
+    `<h3>${t.name}</h3><p class="desc">${t.desc}</p>
+     <div class="qa"><div><b>Q</b>${t.q}</div><div><b>A</b>${t.a}</div></div>
+     ${t.note ? `<p class="note">${t.note}</p>` : ""}`);
+  const grid = el("div", { class: "panel-grid" });
+  grid.append(text, shots([t.img]));
+  panel.append(grid);
+}
+
+function renderIntervention(it) {
+  const panel = document.getElementById("int-panel");
+  panel.className = "panel";
+  panel.innerHTML = "";
+  const head = el("div", {}, `<h3>${it.name}</h3><p class="desc">${it.desc}</p><div class="result">${it.result}</div>`);
+  if (!it.artifacts) {
+    const grid = el("div", { class: "panel-grid" });
+    grid.append(head, shots(it.shots));
+    panel.append(grid);
+    return;
+  }
+  panel.append(head);
+  const sub = el("div", { class: "tabs sub", role: "tablist", "aria-label": "CT artifacts" });
+  const view = el("div");
+  panel.append(el("div", { style: "height:18px" }), sub, view);
+  makeTabs(sub, Object.keys(ART), (name) => {
+    const [file, text] = ART[name];
+    view.innerHTML = `<p class="desc">${text}</p>`;
+    const settings = [[`${file}_full`, "Full image"], [`${file}_anatomy`, "Target anatomy only"]];
+    if (file !== "cupping") settings.push([`${file}_isolated`, "Isolated target anatomy"]);
+    view.append(shots(settings));
+  });
+}
+
+makeTabs(document.getElementById("task-tabs"), TASKS, renderTask);
+makeTabs(document.getElementById("int-tabs"), INTERVENTIONS, renderIntervention);
+</script>
+</body>
+</html>
