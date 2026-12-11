@@ -35,10 +35,6 @@
     padding: 70px 0 44px; text-align: center;
     background: radial-gradient(1200px 400px at 50% -10%, #dff1ee 0%, #ffffff 70%);
   }
-  .venue {
-    display: inline-block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
-    color: var(--accent); background: var(--accent-soft); padding: 4px 12px; border-radius: 999px; margin: 0 0 18px;
-  }
   h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.05; margin: 0 0 12px; letter-spacing: -.02em; }
   .subtitle { font-size: clamp(18px, 2.6vw, 23px); color: var(--muted); margin: 0 auto 28px; max-width: 720px; line-height: 1.4; }
   .authors { font-size: 17px; margin: 0 0 6px; }
@@ -120,7 +116,6 @@
   .qa { background: var(--soft); border-radius: 12px; padding: 16px 18px; margin: 14px 0; font-size: 15.5px; }
   .qa div + div { margin-top: 8px; }
   .qa b { color: var(--accent); margin-right: 6px; }
-  .note { font-size: 13.5px; color: var(--muted); }
 
   .result { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 14px 0 4px; font-size: 15px; }
   .result strong { color: var(--accent); }
@@ -141,20 +136,18 @@
 
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
   .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 13px; font-size: 14px; background: #fff; }
-  .chip.hi { border-color: var(--accent); color: var(--accent); font-weight: 500; }
 
   pre {
     background: var(--soft); border-radius: 12px; padding: 18px 20px; overflow-x: auto;
     font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 16px 0 0;
   }
-  footer { margin-top: 64px; padding: 28px 0 44px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); text-align: center; }
+  main { padding-bottom: 64px; }
 </style>
 </head>
 <body>
 
 <header>
   <div class="wrap">
-    <p class="venue">Under review · MIDL 2027</p>
     <h1>Phantom Anatomy</h1>
     <p class="subtitle">Who Needs a Scan When You Have Priors? Probing Visual Understanding in Medical MLLMs</p>
 
@@ -174,12 +167,12 @@
     <p class="affil">† Equal contribution</p>
 
     <div class="buttons">
-      <a class="btn off" aria-disabled="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5z"/></svg>Paper (coming soon)</a>
+      <a class="btn" href="https://github.com/aneesurhashmi/phantom-anatomy/blob/main/paper/full_paper.pdf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 3.5V8h4.5z"/></svg>Paper</a>
       <a class="btn" href="https://github.com/aneesurhashmi/phantom-anatomy">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
-      <a class="btn" href="https://huggingface.co/datasets/ibrahimhamamci/CT-RATE">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7 2 3 3.8 3 6v12c0 2.2 4 4 9 4s9-1.8 9-4V6c0-2.2-4-4-9-4zm0 2c4.4 0 7 1.4 7 2s-2.6 2-7 2-7-1.4-7-2 2.6-2 7-2z"/></svg>CT-RATE data</a>
+      <a class="btn off" aria-disabled="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7 2 3 3.8 3 6v12c0 2.2 4 4 9 4s9-1.8 9-4V6c0-2.2-4-4-9-4zm0 2c4.4 0 7 1.4 7 2s-2.6 2-7 2-7-1.4-7-2 2.6-2 7-2z"/></svg>Dataset (coming soon)</a>
     </div>
   </div>
 </header>
@@ -243,14 +236,14 @@
 
   <section id="tasks">
     <h2>Six VQA tasks</h2>
-    <p class="kicker">Four tasks ask about patient-specific findings. Two ask only which structure is present or missing after masking. Select a task to see an example.</p>
+    <p class="kicker">Four tasks ask about patient-specific findings. Two ask only which structure is present or missing after masking.</p>
     <div class="tabs" role="tablist" aria-label="VQA tasks" id="task-tabs"></div>
     <div id="task-panel" role="tabpanel"></div>
   </section>
 
   <section id="interventions">
     <h2>Visual interventions</h2>
-    <p class="kicker">Every intervention keeps the question fixed and changes only the image. The examples use a CT-RATE validation scan with the left lung as the target anatomy, generated with the benchmark code.</p>
+    <p class="kicker">Every intervention keeps the question fixed and changes only the image.</p>
     <div class="tabs" role="tablist" aria-label="Visual interventions" id="int-tabs"></div>
     <div id="int-panel" role="tabpanel"></div>
   </section>
@@ -275,28 +268,22 @@
     </div>
     <h3>2D slice input</h3>
     <div class="chips">
-      <span class="chip hi">GPT-6.1 Sol</span><span class="chip hi">MedGemma</span><span class="chip hi">Lingshu</span><span class="chip">VILA-M3</span>
+      <span class="chip">GPT-6.1 Sol</span><span class="chip">MedGemma</span><span class="chip">Lingshu</span><span class="chip">VILA-M3</span>
     </div>
-    <p class="note">Highlighted: the three models whose answers depend on the anatomical evidence.</p>
   </section>
 
   <section id="citation">
     <h2>Citation</h2>
-<pre><code>@article{hashmi2027phantom,
+<pre><code>@misc{hashmi2027phantom,
   title   = {Phantom Anatomy: Who Needs a Scan When You Have Priors?
              Probing Visual Understanding in Medical MLLMs},
   author  = {Hashmi, Anees Ur Rehman and Malik, Hashmat Shadab and
              Shabir, Muhiba and Saeed, Numan and Lippert, Christoph},
-  journal = {Under review at Medical Imaging with Deep Learning (MIDL)},
   year    = {2027}
 }</code></pre>
   </section>
 
 </main>
-
-<footer>
-  <div class="wrap">Built on the <a href="https://huggingface.co/datasets/ibrahimhamamci/CT-RATE">CT-RATE</a> dataset. Use of the data follows its terms.</div>
-</footer>
 
 <script>
 const IMG = "assets/examples/";
@@ -335,8 +322,7 @@ const TASKS = [
     desc: "Asks which structure remains visible after background masking. It needs no interpretation of findings, only recognition of the anatomy.",
     q: "What thoracic structure is visible in this CT scan?",
     a: "Left lung.",
-    img: ["background_masking", "Input: background masking"],
-    note: "Question from the task's templates."
+    img: ["background_masking", "Input: background masking"]
   },
   {
     name: "Missing-anatomy identification",
@@ -388,7 +374,7 @@ const INTERVENTIONS = [
   },
   {
     name: "Slice shuffling",
-    desc: "Randomly reorders the axial slices. Each slice stays intact, but continuity between slices is lost. Here an abdominal slice lands on top of chest slices; outline colour marks each slice's original position, from teal (inferior) to coral (superior).",
+    desc: "Randomly reorders the axial slices. Each slice stays intact, but continuity between slices is lost.",
     shots: [["slice_shuffling", "Shuffled axial slices", "plain"]],
     result: "Accuracy drops by only <strong>3.9 pp</strong>. Five of six 3D models change about as little as 2D models (−5.7 to +0.2 pp)."
   },
@@ -446,8 +432,7 @@ function renderTask(t) {
   panel.innerHTML = "";
   const text = el("div", {},
     `<h3>${t.name}</h3><p class="desc">${t.desc}</p>
-     <div class="qa"><div><b>Q</b>${t.q}</div><div><b>A</b>${t.a}</div></div>
-     ${t.note ? `<p class="note">${t.note}</p>` : ""}`);
+     <div class="qa"><div><b>Q</b>${t.q}</div><div><b>A</b>${t.a}</div></div>`);
   const grid = el("div", { class: "panel-grid" });
   grid.append(text, shots([t.img]));
   panel.append(grid);
